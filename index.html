@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Meja Lab Teknisi 3D</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Permanent+Marker&display=swap">
+  <link rel="stylesheet" href="./style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#panel-kontrol">Lewati ke panel kontrol</a>
+
+  <header class="topbar">
+    <div class="topbar-title-group">
+      <h1 id="topbar-title">Desa Kecil dan Meja Lab 3D</h1>
+      <p id="topbar-subtitle" class="topbar-subtitle">Jelajahi desa luar ruangan atau masuk ke stasiun kerja elektronika</p>
+    </div>
+    <div class="topbar-actions">
+      <div class="scene-switch" role="tablist" aria-label="Pilih lokasi adegan 3D">
+        <button type="button" id="btn-scene-village" class="btn-tab" role="tab" aria-selected="true">
+          Desa Kecil
+        </button>
+        <button type="button" id="btn-scene-indoor" class="btn-tab" role="tab" aria-selected="false">
+          Dalam Lab
+        </button>
+      </div>
+      <button type="button" id="btn-theme" class="btn-secondary" aria-pressed="false">
+        <span class="status-swatch" aria-hidden="true"></span>
+        <span id="theme-label">Mode Gelap</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <section class="viewport-section" aria-label="Area tampilan 3D meja lab teknisi">
+      <div class="canvas-stage" id="canvas-stage">
+        <canvas id="bench-canvas" aria-label="Model 3D meja lab teknisi elektronika"></canvas>
+
+        <div id="scene-loading" class="stage-overlay" role="status" aria-live="polite">
+          <div class="overlay-card">
+            <p class="overlay-title">Memuat adegan 3D meja lab teknisi</p>
+            <p class="overlay-desc">Menyiapkan geometri meja, instrumen ukur, dan pencahayaan Three.js.</p>
+          </div>
+        </div>
+
+        <div id="scene-error" class="stage-overlay" role="alert" hidden>
+          <div class="overlay-card overlay-card-error">
+            <p class="overlay-title">Adegan 3D tidak dapat ditampilkan</p>
+            <p id="scene-error-detail" class="overlay-desc">Peramban tidak mendukung WebGL atau pustaka Three.js gagal dimuat.</p>
+            <button type="button" id="btn-retry" class="btn-primary">Muat Ulang Adegan</button>
+          </div>
+        </div>
+
+        <p class="stage-hint" id="stage-hint">
+          Seret untuk putar kamera, gulir untuk zoom, klik Arduino, breadboard, jumper, atau LED untuk mengangkat dan memutar.
+        </p>
+      </div>
+    </section>
+
+    <aside class="control-panel" id="panel-kontrol" aria-label="Kontrol kamera dan inspeksi alat">
+      <div class="control-column">
+        <section class="panel-group" aria-labelledby="heading-kamera">
+          <h2 id="heading-kamera" class="panel-heading">Sudut Kamera</h2>
+          <div class="button-grid" id="camera-button-grid" role="group" aria-label="Pilihan sudut kamera">
+            <button type="button" class="btn-control" data-camera="overview" aria-pressed="true">Seluruh Ruangan</button>
+            <button type="button" class="btn-control" data-camera="seated" aria-pressed="false">Meja Utama</button>
+            <button type="button" class="btn-control" data-camera="aux_bench" aria-pressed="false">Meja Kerja Kiri</button>
+            <button type="button" class="btn-control" data-camera="computer_desk" aria-pressed="false">Meja Komputer</button>
+            <button type="button" class="btn-control" data-camera="solder" aria-pressed="false">Area Solder</button>
+            <button type="button" class="btn-control" data-camera="instruments" aria-pressed="false">Rak Instrumen</button>
+            <button type="button" class="btn-control btn-span-full" data-camera="top" aria-pressed="false">Tampak Atas</button>
+          </div>
+        </section>
+
+        <section class="panel-group" aria-labelledby="heading-sakelar">
+          <h2 id="heading-sakelar" class="panel-heading">Kontrol Adegan</h2>
+          <div class="button-grid">
+            <button type="button" id="btn-lamp" class="btn-control" aria-pressed="true">
+              <span class="state-mark" aria-hidden="true"></span>
+              <span id="lamp-label">Lampu: Menyala</span>
+            </button>
+            <button type="button" id="btn-solder" class="btn-control" aria-pressed="true">
+              <span class="state-mark" aria-hidden="true"></span>
+              <span id="solder-label">Solder: Aktif</span>
+            </button>
+            <button type="button" id="btn-motion" class="btn-control" aria-pressed="false">
+              <span id="motion-label">Jeda Animasi</span>
+            </button>
+            <button type="button" id="btn-reset" class="btn-control">
+              Atur Ulang Kamera
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <div class="control-column">
+        <section class="panel-group" aria-labelledby="heading-inspektor">
+          <h2 id="heading-inspektor" class="panel-heading">Inspeksi Alat</h2>
+          <div id="inspector-empty" class="inspector-box">
+            <p class="inspector-empty-title">Belum ada alat dipilih</p>
+            <p class="inspector-desc">
+              Klik langsung salah satu peralatan di atas meja 3D, atau pilih dari daftar peralatan di bawah untuk melihat fungsi dan posisinya.
+            </p>
+          </div>
+          <div id="inspector-detail" class="inspector-box" hidden aria-live="polite">
+            <div class="inspector-header">
+              <h3 id="inspector-name" class="inspector-title">Nama Alat</h3>
+              <span id="inspector-zone" class="inspector-meta">Zona</span>
+            </div>
+            <p id="inspector-summary" class="inspector-desc"></p>
+            <dl id="inspector-specs" class="spec-list"></dl>
+            <div id="item-rotate-controls" class="rotate-controls" hidden aria-label="Kontrol putar objek 360 derajat">
+              <p id="rotate-label" class="rotate-label">Putar Objek (Mode Angkat)</p>
+              <div class="button-grid">
+                <button type="button" id="btn-rot-left" class="btn-control">Putar Kiri</button>
+                <button type="button" id="btn-rot-right" class="btn-control">Putar Kanan</button>
+                <button type="button" id="btn-rot-flip" class="btn-control">Balik Sisi</button>
+                <button type="button" id="btn-rot-reset" class="btn-control">Reset Sudut</button>
+              </div>
+            </div>
+            <div class="inspector-actions">
+              <button type="button" id="btn-enter-lab" class="btn-primary" hidden>Masuk ke Dalam Lab</button>
+              <button type="button" id="btn-lift-item" class="btn-primary" hidden>Angkat dan Putar</button>
+              <button type="button" id="btn-focus-item" class="btn-primary">Fokus Kamera</button>
+              <button type="button" id="btn-clear-item" class="btn-secondary">Hapus Pilihan</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel-group" aria-labelledby="heading-daftar">
+          <h2 id="heading-daftar" class="panel-heading">Daftar Objek di Adegan</h2>
+          <ul class="equipment-list" id="equipment-list">
+            <li><button type="button" class="btn-item" data-equipment="oscilloscope" aria-pressed="false">Osiloskop Digital</button></li>
+            <li><button type="button" class="btn-item" data-equipment="psu" aria-pressed="false">Catu Daya DC Ganda</button></li>
+            <li><button type="button" class="btn-item" data-equipment="solder" aria-pressed="false">Stasiun Solder</button></li>
+            <li><button type="button" class="btn-item" data-equipment="multimeter" aria-pressed="false">Multimeter Digital</button></li>
+            <li><button type="button" class="btn-item" data-equipment="arduino" aria-pressed="false">Arduino Uno</button></li>
+            <li><button type="button" class="btn-item" data-equipment="breadboard" aria-pressed="false">Breadboard 400 Titik</button></li>
+            <li><button type="button" class="btn-item" data-equipment="jumper" aria-pressed="false">Kabel Jumper Dupont</button></li>
+            <li><button type="button" class="btn-item" data-equipment="led" aria-pressed="false">LED 5mm (4 Warna)</button></li>
+            <li><button type="button" class="btn-item" data-equipment="lamp" aria-pressed="false">Lampu Kerja Artikulasi</button></li>
+            <li><button type="button" class="btn-item" data-equipment="tools" aria-pressed="false">Perkakas dan Kotak Komponen</button></li>
+            <li><button type="button" class="btn-item" data-equipment="aux_bench" aria-pressed="false">Meja Kerja Perakitan (Kiri)</button></li>
+            <li><button type="button" class="btn-item" data-equipment="computer_desk" aria-pressed="false">Meja Komputer Teknisi (Kanan)</button></li>
+            <li><button type="button" class="btn-item" data-equipment="neon_sign" aria-pressed="false">Papan Neon Dinding (Studen!)</button></li>
+          </ul>
+        </section>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="statusbar">
+    <p>Navigasi keyboard: gunakan Tab untuk memilih kontrol atau alat, Enter/Spasi untuk mengaktifkan, dan Escape untuk menghapus pilihan.</p>
+  </footer>
+
+  <script type="module" src="./app.js"></script>
+  <script>
+    window.setTimeout(function () {
+      if (!window.__benchReady) {
+        var loading = document.getElementById('scene-loading');
+        var err = document.getElementById('scene-error');
+        var detail = document.getElementById('scene-error-detail');
+        var retry = document.getElementById('btn-retry');
+        if (loading) loading.hidden = true;
+        if (detail) {
+          detail.textContent = 'Pustaka Three.js tidak berhasil dimuat. Periksa koneksi internet atau jalankan melalui server HTTP lokal.';
+        }
+        if (err) err.hidden = false;
+        if (retry) {
+          retry.addEventListener('click', function () {
+            window.location.reload();
+          });
+        }
+      }
+    }, 6000);
+  </script>
+</body>
+</html>
